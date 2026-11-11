@@ -40,7 +40,7 @@
             </div>
 
         </div>
-        <x-office-search-form />
+        <x-office-search-form :config="$this->searchFormConfig()" />
 
         <x-home.featured-offers :properties="$this->featuredProperties" />
 

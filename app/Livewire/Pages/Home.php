@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Pages;
 
+use App\Livewire\Concerns\ProvidesOfficeSearchForm;
 use App\Livewire\Concerns\RendersAsPage;
 use App\Models\BlogPost;
 use App\Models\News;
@@ -20,6 +21,7 @@ use Livewire\Component;
  */
 final class Home extends Component
 {
+    use ProvidesOfficeSearchForm;
     use RendersAsPage;
 
     /**

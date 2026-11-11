@@ -6,7 +6,7 @@
 
         <livewire:list-sale-offices />
 
-        <x-office-search-form />
+        <x-office-search-form :config="$this->searchFormConfig()" />
 
     </div>
 </div>
