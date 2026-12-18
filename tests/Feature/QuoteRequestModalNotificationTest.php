@@ -45,4 +45,19 @@ final class QuoteRequestModalNotificationTest extends TestCase
         $this->assertStringContainsString('x-init="add(', $html);
         $this->assertStringContainsString('Sikeres', $html);
     }
+
+    public function test_quote_request_with_a_link_is_rejected_and_nothing_is_saved_or_sent(): void
+    {
+        Livewire::test(QuoteRequestModal::class)
+            ->set('name', 'Kenneth Anderson')
+            ->set('phone', '+16182754853')
+            ->set('email', 'klscmom55@example.com')
+            ->set('message', '> share.google/WeHU6xYg6aOqPmBh7 < With care, we ask you to review this prize.')
+            ->set('privacy', true)
+            ->call('submitForm')
+            ->assertHasErrors(['message']);
+
+        $this->assertDatabaseCount('quote_requests', 0);
+        $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
 }

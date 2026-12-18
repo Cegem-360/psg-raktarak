@@ -14,7 +14,6 @@
         <p><strong>{{ __('Subject') }}:</strong>
             {{ __($contact_subject) }}
         </p>
-        <p style="margin-top: 15px;">{{ $userMessage }}</p>
     </div>
 
     <x-emails.contact-details />

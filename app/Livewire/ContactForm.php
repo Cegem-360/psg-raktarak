@@ -6,6 +6,7 @@ namespace App\Livewire;
 
 use App\Actions\SendContactMessage;
 use App\Enums\InquirySubject;
+use App\Livewire\Concerns\ProtectsAgainstSpam;
 use App\Models\Property;
 use App\Models\Translate;
 use Exception;
@@ -21,6 +22,8 @@ use Livewire\Component;
  */
 final class ContactForm extends Component
 {
+    use ProtectsAgainstSpam;
+
     /** The property the form is shown on; null on the contact page. */
     #[Locked]
     public ?int $selectedPropertyId = null;
@@ -83,6 +86,10 @@ final class ContactForm extends Component
     public function submit(SendContactMessage $sendContactMessage): void
     {
         $validated = $this->validate(SendContactMessage::rules(), SendContactMessage::messages());
+
+        if ($this->isBlockedAsSpam('contact-message', maxAttempts: 3, decaySeconds: 3600)) {
+            return;
+        }
 
         try {
             $sendContactMessage->handle($validated);

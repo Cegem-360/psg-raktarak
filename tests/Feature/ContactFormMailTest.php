@@ -8,6 +8,7 @@ use App\Livewire\ContactForm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Log;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Mockery;
 use Symfony\Component\Mailer\SentMessage;
@@ -58,5 +59,67 @@ final class ContactFormMailTest extends TestCase
             ->assertSet('sent', false);
 
         $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
+
+    public function test_confirmation_to_the_visitor_does_not_repeat_their_message(): void
+    {
+        // Spam bots type a victim's address and a phishing text; the confirmation must not deliver that text.
+        $this->validContactForm()
+            ->set('message', 'Érdekelne az iroda.')
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $confirmation = resolve(Mailer::class)->getSymfonyTransport()->messages()
+            ->map(fn (SentMessage $sent): Email => $sent->getOriginalMessage())
+            ->first(fn (Email $email): bool => $email->getTo()[0]->getAddress() === 'teszt.elek@example.com');
+
+        $this->assertNotNull($confirmation);
+        $this->assertStringNotContainsString('Érdekelne az iroda.', (string) $confirmation->getHtmlBody());
+    }
+
+    public function test_message_with_a_link_is_rejected_and_nothing_is_sent(): void
+    {
+        $this->validContactForm()
+            ->set('message', '-> https://share.google/WeHU6xYg6aOqPmBh7 << You secured a gift')
+            ->call('submit')
+            ->assertHasErrors(['message'])
+            ->assertSee('Kérjük, ne írjon linket')
+            ->assertSet('sent', false);
+
+        $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
+
+    public function test_filled_honeypot_is_dropped_silently(): void
+    {
+        $this->validContactForm()
+            ->set('website', 'http://spam.example')
+            ->call('submit')
+            ->assertHasNoErrors()
+            ->assertNotDispatched('notify')
+            ->assertSet('sent', false);
+
+        $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
+
+    public function test_fourth_message_within_an_hour_from_one_address_is_refused(): void
+    {
+        foreach (range(1, 3) as $attempt) {
+            $this->validContactForm()->call('submit')->assertDispatched('notify', type: 'success');
+        }
+
+        $this->validContactForm()->call('submit')->assertDispatched('notify', type: 'danger');
+
+        $this->assertCount(9, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
+
+    private function validContactForm(): Testable
+    {
+        return Livewire::test(ContactForm::class)
+            ->set('name', 'Teszt Elek')
+            ->set('email', 'teszt.elek@example.com')
+            ->set('phone', '+36 30 123 4567')
+            ->set('contact_subject', 'Egyéb')
+            ->set('message', 'Érdekelne az iroda.')
+            ->set('privacy', true);
     }
 }

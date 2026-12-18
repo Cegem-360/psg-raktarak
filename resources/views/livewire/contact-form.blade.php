@@ -1,4 +1,5 @@
-<form wire:submit="submit" class="space-y-6">
+<form wire:submit="submit" class="relative space-y-6">
+    <x-forms.honeypot id="contact-website" />
     @if ($sent)
         <div class="p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg" role="status">
             <div class="flex">

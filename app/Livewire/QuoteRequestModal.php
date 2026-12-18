@@ -7,6 +7,7 @@ namespace App\Livewire;
 use App\Actions\SendQuoteRequest;
 use App\Enums\InquirySubject;
 use App\Livewire\Concerns\ProtectsAgainstSpam;
+use App\Rules\NoLinks;
 use Exception;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -49,11 +50,11 @@ final class QuoteRequestModal extends Component
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', new NoLinks],
             'phone' => 'required|string|max:20',
             'email' => 'required|email|max:255',
-            'company' => 'nullable|string|max:255',
-            'message' => 'nullable|string|max:1000',
+            'company' => ['nullable', 'string', 'max:255', new NoLinks],
+            'message' => ['nullable', 'string', 'max:1000', new NoLinks],
             'subject' => ['nullable', Rule::enum(InquirySubject::class)],
             'privacy' => 'required|accepted',
         ];

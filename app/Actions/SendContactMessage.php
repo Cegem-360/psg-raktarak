@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Rules\NoLinks;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -15,17 +16,17 @@ use Illuminate\Support\Facades\Mail;
 final class SendContactMessage
 {
     /**
-     * @return array<string, string>
+     * @return array<string, string|list<mixed>>
      */
     public static function rules(): array
     {
         return [
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255', new NoLinks],
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:20',
-            'company' => 'nullable|string|max:255',
+            'company' => ['nullable', 'string', 'max:255', new NoLinks],
             'contact_subject' => 'required|string|max:255',
-            'message' => 'required|string|max:5000',
+            'message' => ['required', 'string', 'max:5000', new NoLinks],
             'privacy' => 'required|accepted',
         ];
     }
