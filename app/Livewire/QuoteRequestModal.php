@@ -131,7 +131,8 @@ final class QuoteRequestModal extends Component
 
     private function resetForm(): void
     {
-        $this->reset('name', 'phone', 'email', 'company', 'message', 'subject', 'privacy', 'website');
+        $this->reset('name', 'phone', 'email', 'company', 'message', 'subject', 'privacy');
+        $this->resetSpamProtection();
         $this->resetValidation();
     }
 }

@@ -91,7 +91,7 @@ it('drops a quote request whose honeypot is filled', function (): void {
         ->set('phone', '+36301234567')
         ->set('email', 'bot@example.com')
         ->set('privacy', true)
-        ->set('website', 'https://spam.example')
+        ->set('extraFields.my_name', 'https://spam.example')
         ->call('submitForm')
         ->assertNotDispatched('notify');
 

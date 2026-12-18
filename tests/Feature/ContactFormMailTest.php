@@ -92,13 +92,29 @@ final class ContactFormMailTest extends TestCase
     public function test_filled_honeypot_is_dropped_silently(): void
     {
         $this->validContactForm()
-            ->set('website', 'http://spam.example')
+            ->set('extraFields.my_name', 'http://spam.example')
             ->call('submit')
             ->assertHasNoErrors()
             ->assertNotDispatched('notify')
             ->assertSet('sent', false);
 
         $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+    }
+
+    public function test_message_sent_faster_than_a_person_could_type_it_is_dropped_silently(): void
+    {
+        config(['honeypot.amount_of_seconds' => 3]);
+        $form = $this->validContactForm();
+
+        $form->call('submit')
+            ->assertNotDispatched('notify')
+            ->assertSet('sent', false);
+
+        $this->assertCount(0, resolve(Mailer::class)->getSymfonyTransport()->messages());
+
+        $this->travel(4)->seconds();
+
+        $form->call('submit')->assertDispatched('notify', type: 'success');
     }
 
     public function test_fourth_message_within_an_hour_from_one_address_is_refused(): void

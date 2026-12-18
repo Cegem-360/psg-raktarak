@@ -5,22 +5,36 @@ declare(strict_types=1);
 namespace App\Livewire\Concerns;
 
 use Illuminate\Support\Facades\RateLimiter;
+use Spatie\Honeypot\Events\SpamDetectedEvent;
+use Spatie\Honeypot\Exceptions\SpamException;
+use Spatie\Honeypot\Http\Livewire\Concerns\HoneypotData;
+use Spatie\Honeypot\SpamProtection;
 
 /**
- * Honeypot field and per-IP rate limit for the public forms that send email.
+ * Spatie honeypot (hidden field and minimum fill-in time) and per-IP rate limit
+ * for the public forms that send email. The form view renders
+ * `<x-honeypot livewire-model="extraFields" />`.
  */
 trait ProtectsAgainstSpam
 {
-    /** Hidden from people; a bot that fills every field fills this one too. */
-    public string $website = '';
+    public HoneypotData $extraFields;
+
+    public function mountProtectsAgainstSpam(): void
+    {
+        $this->extraFields = new HoneypotData;
+    }
 
     /**
-     * Whether the submission must be dropped. A filled honeypot is dropped silently,
-     * a rate-limited visitor gets an error notification.
+     * Whether the submission must be dropped. A filled honeypot or a too fast
+     * submission is dropped silently, a rate-limited visitor gets an error notification.
      */
     protected function isBlockedAsSpam(string $action, int $maxAttempts, int $decaySeconds): bool
     {
-        if ($this->website !== '') {
+        try {
+            resolve(SpamProtection::class)->check($this->extraFields->toArray());
+        } catch (SpamException) {
+            event(new SpamDetectedEvent(request()));
+
             return true;
         }
 
@@ -39,5 +53,11 @@ trait ProtectsAgainstSpam
         RateLimiter::hit($key, $decaySeconds);
 
         return false;
+    }
+
+    /** A fresh honeypot after the form is cleared, so its timer starts again. */
+    protected function resetSpamProtection(): void
+    {
+        $this->extraFields = new HoneypotData;
     }
 }

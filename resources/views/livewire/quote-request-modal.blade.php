@@ -75,7 +75,7 @@
                         {{-- Modal Body --}}
                         <div class="bg-white px-6 py-6">
                             <form wire:submit.prevent="submitForm" class="relative space-y-4">
-                                <x-forms.honeypot id="quote-website" />
+                                <x-honeypot livewire-model="extraFields" />
                                 {{-- Name Field --}}
                                 <div>
                                     <label for="name"
